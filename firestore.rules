@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo la página Reto Educativo (con acceso anónimo de Firebase) puede leer y escribir.
+    // Cada documento debe tener la forma {j: texto, t: número, by: texto} y pesar menos de ~900 KB.
+    function valido() {
+      return request.resource.data.keys().hasOnly(['j', 't', 'by'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000
+        && request.resource.data.t is number
+        && request.resource.data.by is string;
+    }
+    match /{col}/{id} {
+      allow read: if request.auth != null
+        && col in ['users', 'classes', 'tasks', 'games', 'config'];
+      allow create, update: if request.auth != null
+        && col in ['users', 'classes', 'tasks', 'games', 'config']
+        && valido();
+      allow delete: if request.auth != null
+        && col in ['users', 'classes', 'tasks', 'games'];
+    }
+  }
+}
